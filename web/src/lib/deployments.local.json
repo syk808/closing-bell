@@ -1,0 +1,11 @@
+﻿{
+    "chainId":  31337,
+    "usdg":  "0xa85233C63b9Ee964Add6F2cffe00Fd84eb32338f",
+    "resolver":  "0x4A679253410272dd5232B3Ff7cF5dbB88f295319",
+    "factory":  "0x7a2088a1bFc9d81c55368AE168C2C02570cB814F",
+    "markets":  [
+                    "0x2C477DFdB744E3BAf87bbdE078e21D382bc40700",
+                    "0xeB27B4cB7446CE8d77E2fD71d25a7356cF363361",
+                    "0x6fd9a6940a9Dc7574C7377855991ddfFf7F27718"
+                ]
+}
