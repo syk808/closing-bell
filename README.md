@@ -24,11 +24,17 @@ It lets users trade 24/7 on tokenized U.S. equity events (Friday closing prices,
 | Robinhood Chain Mainnet | `4663` | `https://rpc.mainnet.chain.robinhood.com` | `0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168` |
 | Robinhood Chain Testnet | `46630` | `https://rpc.testnet.chain.robinhood.com` | `TestnetUSDG` (6-decimal faucet) |
 
-## Quickstart (Foundry)
+## Quickstart (Foundry + Web Desk)
 
 ```bash
+# 1. Build and run all unit, fuzz, and stateful invariant tests
 forge build --sizes
 forge test -vv
+
+# 2. Local full-stack demo (Anvil + 3 equity markets + Next.js web desk)
+anvil --host 127.0.0.1 --port 8545 --chain-id 31337
+forge script script/DeployLocalDemo.s.sol:DeployLocalDemo --rpc-url http://127.0.0.1:8545 --broadcast
+cd web && npm install && npm run dev
 ```
 
 ## Security Verification
