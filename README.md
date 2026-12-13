@@ -1,5 +1,7 @@
 # ClosingBell — USDG Equity Event Prediction Markets on Robinhood Chain
 
+**Live Demo (Robinhood Chain Testnet `46630`)**: https://syk808.github.io/closing-bell/
+
 ClosingBell is a trustless, USDG-collateralized binary prediction market protocol built for **Robinhood Chain** (Arbitrum Orbit L2, Chain ID `4663` mainnet / `46630` testnet) and **Paxos Global Dollar (USDG)**.
 
 It lets users trade 24/7 on tokenized U.S. equity events (Friday closing prices, earnings-day moves, after-hours/weekend gaps) with automatic liquidity via a Fixed-Product Market Maker (FPMM) and permissionless Chainlink V3 settlement that accounts for Robinhood Stock Token `uiMultiplier()` total-return drift.
