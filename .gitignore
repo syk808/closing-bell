@@ -1,0 +1,20 @@
+# Foundry build artifacts
+out/
+cache/
+broadcast/
+lcov.info
+lib/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Node / Frontend
+node_modules/
+.next/
+dist/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
