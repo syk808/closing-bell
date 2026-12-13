@@ -1,6 +1,7 @@
 import type { Address } from "viem";
 import type { NetworkKey } from "./chains";
 import localManifest from "./deployments.local.json";
+import testnetManifest from "./deployments.testnet.json";
 
 export interface DeploymentConfig {
   chainId: number;
@@ -21,11 +22,15 @@ export const DEPLOYMENTS: Record<NetworkKey, DeploymentConfig> = {
     markets: localManifest.markets as Address[],
   },
   robinhoodTestnet: {
-    chainId: 46630,
-    usdg: (process.env.NEXT_PUBLIC_RH_TESTNET_USDG as Address) || ZERO,
-    resolver: (process.env.NEXT_PUBLIC_RH_TESTNET_RESOLVER as Address) || ZERO,
-    factory: (process.env.NEXT_PUBLIC_RH_TESTNET_FACTORY as Address) || ZERO,
-    markets: [],
+    chainId: testnetManifest.chainId,
+    usdg: (process.env.NEXT_PUBLIC_RH_TESTNET_USDG as Address) || (testnetManifest.usdg as Address),
+    resolver:
+      (process.env.NEXT_PUBLIC_RH_TESTNET_RESOLVER as Address) ||
+      (testnetManifest.resolver as Address),
+    factory:
+      (process.env.NEXT_PUBLIC_RH_TESTNET_FACTORY as Address) ||
+      (testnetManifest.factory as Address),
+    markets: testnetManifest.markets as Address[],
   },
   robinhoodMainnet: {
     chainId: 4663,

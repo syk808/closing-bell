@@ -52,8 +52,8 @@ interface ToastState {
 }
 
 export default function ClosingBellDesk() {
-  const [network, setNetwork] = useState<NetworkKey>("anvil");
-  const [walletMode, setWalletMode] = useState<"demo" | "browser">("demo");
+  const [network, setNetwork] = useState<NetworkKey>("robinhoodTestnet");
+  const [walletMode, setWalletMode] = useState<"demo" | "browser">("browser");
   const [browserAccount, setBrowserAccount] = useState<Address | null>(null);
 
   const [snapshot, setSnapshot] = useState<ProtocolSnapshot | null>(null);
@@ -525,7 +525,7 @@ export default function ClosingBellDesk() {
               onChange={(e) => {
                 const nextNet = e.target.value as NetworkKey;
                 setNetwork(nextNet);
-                if (nextNet !== "anvil") setWalletMode("browser");
+                setWalletMode(nextNet === "anvil" ? "demo" : "browser");
               }}
             >
               <option value="anvil">Local Anvil (31337)</option>

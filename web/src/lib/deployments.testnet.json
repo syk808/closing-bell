@@ -1,0 +1,12 @@
+﻿{
+    "chainId":  46630,
+    "usdg":  "0xf60c1725c854cb5C7a113BB63801631a715e42bA",
+    "resolver":  "0x138d1efF19dD36496c00531291b1D111449ADA3d",
+    "factory":  "0x84655dbd62532dB1cd6907eBa88Eec802863c970",
+    "implementation":  "0x5B008DDbd06992D2c33D567837168D3753cd2eA1",
+    "markets":  [
+                    "0xf79Cbd209B71d0BE18074Dc332124BD81022320c",
+                    "0x41190D643cd594cB068ef5374e666d37982290EB",
+                    "0xCc1Fabb0935E2e3F1A8BE5e1e360B4f28b4e6215"
+                ]
+}

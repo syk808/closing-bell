@@ -17,6 +17,18 @@ It lets users trade 24/7 on tokenized U.S. equity events (Friday closing prices,
   - Optional Robinhood `IRobinhoodStockToken.uiMultiplier()` normalization with a strict timely-settlement window (`block.timestamp <= updatedAt + maxStaleness`) to prevent dividend/split flips
   - Proof-backed `resolveInvalidWithProof` (prevents losers from hijacking markets with valid rounds) plus a 7-day `resolveInvalidEmergency` escape hatch if a feed permanently reverts
 
+## Live Deployment — Robinhood Chain Testnet (`46630`)
+
+| Contract | Address | Explorer |
+| --- | --- | --- |
+| `MarketFactory` (EIP-1167 Clones) | `0x84655dbd62532dB1cd6907eBa88Eec802863c970` | [Blockscout](https://explorer.testnet.chain.robinhood.com/address/0x84655dbd62532dB1cd6907eBa88Eec802863c970) |
+| `ChainlinkEquityResolver` | `0x138d1efF19dD36496c00531291b1D111449ADA3d` | [Blockscout](https://explorer.testnet.chain.robinhood.com/address/0x138d1efF19dD36496c00531291b1D111449ADA3d) |
+| `PredictionMarket` (Implementation) | `0x5B008DDbd06992D2c33D567837168D3753cd2eA1` | [Blockscout](https://explorer.testnet.chain.robinhood.com/address/0x5B008DDbd06992D2c33D567837168D3753cd2eA1) |
+| `TestnetUSDG` (6 decimals + faucet) | `0xf60c1725c854cb5C7a113BB63801631a715e42bA` | [Blockscout](https://explorer.testnet.chain.robinhood.com/address/0xf60c1725c854cb5C7a113BB63801631a715e42bA) |
+| `NVDA >= $145.00` Market | `0xf79Cbd209B71d0BE18074Dc332124BD81022320c` | [Blockscout](https://explorer.testnet.chain.robinhood.com/address/0xf79Cbd209B71d0BE18074Dc332124BD81022320c) |
+| `AAPL >= $235.00` (`uiMultiplier` 1.012x) | `0x41190D643cd594cB068ef5374e666d37982290EB` | [Blockscout](https://explorer.testnet.chain.robinhood.com/address/0x41190D643cd594cB068ef5374e666d37982290EB) |
+| `TSLA < $380.00` Market | `0xCc1Fabb0935E2e3F1A8BE5e1e360B4f28b4e6215` | [Blockscout](https://explorer.testnet.chain.robinhood.com/address/0xCc1Fabb0935E2e3F1A8BE5e1e360B4f28b4e6215) |
+
 ## Network Parameters
 
 | Network | Chain ID | RPC URL | USDG (6 decimals) |
