@@ -17,6 +17,9 @@ dist/
 web/next-env.d.ts
 *.tsbuildinfo
 
+# Rust / Stylus build artifacts
+stylus-pricer/target/
+
 # OS / IDE
 .DS_Store
 Thumbs.db

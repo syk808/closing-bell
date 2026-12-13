@@ -28,6 +28,40 @@ jobs:
       - name: Run unit, fuzz, and stateful invariant tests
         run: forge test -vv
 
+  stylus:
+    name: Arbitrum Stylus Rust Tests & WASM Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stylus-pricer
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust & wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Run deterministic fixed-point quant unit tests
+        run: cargo test --lib -- --nocapture
+
+      - name: Check export-abi entrypoint compiles cleanly
+        run: cargo check --features export-abi
+
+      - name: Build release Stylus WASM binary
+        run: cargo build --lib --release --target wasm32-unknown-unknown
+
+      - name: Verify Brotli-compressed WASM fits Stylus single-chunk limit (< 24576 bytes)
+        run: |
+          node -e '
+            const fs = require("fs"), zlib = require("zlib");
+            const wasm = fs.readFileSync("target/wasm32-unknown-unknown/release/closing_bell_stylus_pricer.wasm");
+            const comp = zlib.brotliCompressSync(wasm, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_LGWIN]: 22 } });
+            const runtimeBytes = comp.length + 4;
+            console.log(`Raw WASM: ${wasm.length} B, Brotli+EOF runtime: ${runtimeBytes} B (limit 24576 B)`);
+            if (wasm.length === 0 || runtimeBytes > 24576) process.exit(1);
+          '
+
   web:
     name: Web Typecheck & Production Build
     runs-on: ubuntu-latest

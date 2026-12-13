@@ -8,9 +8,17 @@ interface OddsChartProps {
   points: OddsPoint[];
   activity: TradeActivityItem[];
   explorerBaseUrl?: string;
+  fairProbPct?: number | null;
+  fairLabel?: string;
 }
 
-export default function OddsChart({ points, activity, explorerBaseUrl }: OddsChartProps) {
+export default function OddsChart({
+  points,
+  activity,
+  explorerBaseUrl,
+  fairProbPct,
+  fairLabel = "On-Chain BS Fair",
+}: OddsChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const width = 620;
@@ -111,6 +119,33 @@ export default function OddsChart({ points, activity, explorerBaseUrl }: OddsCha
         })}
 
         <path d={areaPath} fill="url(#yesAreaGrad)" />
+        {fairProbPct !== null && fairProbPct !== undefined && Number.isFinite(fairProbPct) && (() => {
+          const clampedFair = Math.max(0, Math.min(100, fairProbPct));
+          const fy = padT + ((100 - clampedFair) / 100) * innerH;
+          return (
+            <g>
+              <line
+                x1={padL}
+                y1={fy}
+                x2={width - padR}
+                y2={fy}
+                stroke="#1c56d6"
+                strokeDasharray="4 3"
+                strokeWidth="1.5"
+              />
+              <text
+                x={width - padR - 4}
+                y={fy > padT + 14 ? fy - 4 : fy + 11}
+                textAnchor="end"
+                fill="#1c56d6"
+                fontSize="10"
+                fontWeight="600"
+              >
+                {fairLabel} {clampedFair.toFixed(1)}%
+              </text>
+            </g>
+          );
+        })()}
         <path
           d={linePath}
           fill="none"

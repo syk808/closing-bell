@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatUnits, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import {
@@ -33,15 +33,19 @@ import {
   ensureAllowance,
   fetchMarketActivity,
   fetchProtocolSnapshot,
+  fetchStylusAnalytics,
   makeAnvilDemoWallet,
   makeBrowserWallet,
   makePublicClient,
   simulateAnvilClosingBell,
   type MarketActivityData,
   type MarketSnapshot,
+  type OnChainStylusAnalytics,
   type ProtocolSnapshot,
 } from "@/lib/protocol";
+import MainnetParityStrip from "./MainnetParityStrip";
 import OddsChart from "./OddsChart";
+import StylusQuantPanel from "./StylusQuantPanel";
 
 type TicketTab = "trade" | "liquidity" | "settle";
 type TradeAction = "buy" | "sell";
@@ -79,6 +83,11 @@ export default function ClosingBellDesk() {
   const [quoteExcessYes, setQuoteExcessYes] = useState<bigint>(0n);
   const [quoteExcessNo, setQuoteExcessNo] = useState<bigint>(0n);
   const [activityData, setActivityData] = useState<MarketActivityData>({ points: [], activity: [] });
+  const [refVolPct, setRefVolPct] = useState<number>(55);
+  const [stylusAnalytics, setStylusAnalytics] = useState<OnChainStylusAnalytics | null>(null);
+  const [stylusLoading, setStylusLoading] = useState<boolean>(false);
+  const [stylusError, setStylusError] = useState<string | null>(null);
+  const refreshSeqRef = useRef(0);
 
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -98,9 +107,11 @@ export default function ClosingBellDesk() {
   }, [toast]);
 
   const refresh = useCallback(async () => {
+    const seq = ++refreshSeqRef.current;
     try {
       setLoadError(null);
       const next = await fetchProtocolSnapshot(network, activeAccount);
+      if (seq !== refreshSeqRef.current) return;
       setSnapshot(next);
       if (next.markets.length > 0) {
         setSelectedAddress((prev) =>
@@ -112,11 +123,14 @@ export default function ClosingBellDesk() {
         setSelectedAddress(null);
       }
     } catch (err) {
+      if (seq !== refreshSeqRef.current) return;
       const msg = err instanceof Error ? err.message : "Failed to load chain state";
       setLoadError(msg);
       setSnapshot(null);
     } finally {
-      setLoading(false);
+      if (seq === refreshSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [network, activeAccount]);
 
@@ -133,12 +147,59 @@ export default function ClosingBellDesk() {
     );
   }, [snapshot, selectedAddress]);
 
-  // Keep simulated settlement price prefilled right above strike for quick demo
+  // Keep simulated settlement price & default reference IV calibrated to selected ticker
   useEffect(() => {
+    setStylusAnalytics(null);
+    setStylusError(null);
     if (!activeMarket) return;
     const strikeUsd = Number(formatUnits(activeMarket.strikePrice, 8));
     setSimPriceInput((strikeUsd + 5).toFixed(2));
-  }, [activeMarket?.address, activeMarket?.strikePrice]);
+    const defaultVolByTicker: Record<string, number> = {
+      NVDA: 55,
+      AAPL: 28,
+      TSLA: 65,
+    };
+    setRefVolPct(defaultVolByTicker[activeMarket.ticker] ?? 45);
+  }, [activeMarket?.address, activeMarket?.strikePrice, activeMarket?.ticker]);
+
+  // Query live on-chain Black-Scholes / IV analytics via ClosingBellAnalyticsLens
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeMarket || !DEPLOYMENTS[network].analyticsLens) {
+      setStylusAnalytics(null);
+      setStylusError(null);
+      setStylusLoading(false);
+      return;
+    }
+    setStylusLoading(true);
+    setStylusError(null);
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetchStylusAnalytics(
+            network,
+            activeMarket.address,
+            BigInt(refVolPct * 100)
+          );
+          if (!cancelled) {
+            setStylusAnalytics(res);
+            setStylusError(null);
+          }
+        } catch (err) {
+          if (!cancelled) {
+            setStylusAnalytics(null);
+            setStylusError(err instanceof Error ? err.message : "RPC call reverted");
+          }
+        } finally {
+          if (!cancelled) setStylusLoading(false);
+        }
+      })();
+    }, 120);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeMarket, network, refVolPct]);
 
   // Fetch real on-chain probability trajectory & recent trade tape for active market
   useEffect(() => {
@@ -549,6 +610,10 @@ export default function ClosingBellDesk() {
               value={network}
               onChange={(e) => {
                 const nextNet = e.target.value as NetworkKey;
+                setSnapshot(null);
+                setSelectedAddress(null);
+                setStylusAnalytics(null);
+                setStylusError(null);
                 setNetwork(nextNet);
                 setWalletMode(nextNet === "anvil" ? "demo" : "browser");
               }}
@@ -761,6 +826,14 @@ export default function ClosingBellDesk() {
                 <OddsChart
                   points={activityData.points}
                   activity={activityData.activity}
+                  fairProbPct={
+                    stylusAnalytics ? Number(stylusAnalytics.stylusFairProbE6) / 10_000 : null
+                  }
+                  fairLabel={
+                    stylusAnalytics?.stylusEngineVersion === 1n
+                      ? "Stylus BS Fair"
+                      : "On-Chain BS Fair"
+                  }
                   explorerBaseUrl={
                     "blockExplorers" in SUPPORTED_NETWORKS[network]
                       ? SUPPORTED_NETWORKS[network].blockExplorers?.default?.url
@@ -768,6 +841,23 @@ export default function ClosingBellDesk() {
                   }
                 />
               </div>
+
+              <StylusQuantPanel
+                ticker={activeMarket.ticker}
+                analytics={stylusAnalytics}
+                loading={stylusLoading}
+                error={stylusError}
+                isSupportedNetwork={!!DEPLOYMENTS[network].analyticsLens}
+                refVolPct={refVolPct}
+                onRefVolChange={setRefVolPct}
+                stylusPricerAddress={DEPLOYMENTS[network].stylusPricer}
+                analyticsLensAddress={DEPLOYMENTS[network].analyticsLens}
+                explorerBaseUrl={
+                  "blockExplorers" in SUPPORTED_NETWORKS[network]
+                    ? SUPPORTED_NETWORKS[network].blockExplorers?.default?.url
+                    : undefined
+                }
+              />
 
               <div className="panel">
                 <h2 className="section-heading">
@@ -834,6 +924,18 @@ export default function ClosingBellDesk() {
                     <span className="quote-key">Chainlink price feed</span>
                     <span className="code-inline">{activeMarket.priceFeed}</span>
                   </div>
+                  {DEPLOYMENTS[network].stylusPricer && (
+                    <div className="contract-row">
+                      <span className="quote-key">Quant Pricer (Stylus ABI)</span>
+                      <span className="code-inline">{DEPLOYMENTS[network].stylusPricer}</span>
+                    </div>
+                  )}
+                  {DEPLOYMENTS[network].analyticsLens && (
+                    <div className="contract-row">
+                      <span className="quote-key">ClosingBellAnalyticsLens</span>
+                      <span className="code-inline">{DEPLOYMENTS[network].analyticsLens}</span>
+                    </div>
+                  )}
                   {activeMarket.outcome !== 0 && (
                     <div className="contract-row">
                       <span className="quote-key">Final settlement price & round</span>
@@ -846,6 +948,8 @@ export default function ClosingBellDesk() {
               </div>
             </>
           )}
+
+          <MainnetParityStrip />
         </section>
 
         <aside className="ticket" aria-label="Order and settlement ticket">

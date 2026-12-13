@@ -11,6 +11,7 @@ import {
 import { privateKeyToAccount } from "viem/accounts";
 import {
   aggregatorV3Abi,
+  analyticsLensAbi,
   erc20Abi,
   marketEvents,
   marketFactoryAbi,
@@ -554,4 +555,48 @@ export async function simulateAnvilClosingBell(
   });
   await publicClient.waitForTransactionReceipt({ hash: resHash });
   return resHash;
+}
+
+export interface OnChainStylusAnalytics {
+  fpmmProbE6: bigint;
+  stylusFairProbE6: bigint;
+  edgeBps: bigint;
+  deltaE6: bigint;
+  gammaE6: bigint;
+  vegaE6: bigint;
+  impliedVolBps: bigint;
+  ivSolvable: boolean;
+  currentFeeBps: number;
+  suggestedFeeBps: number;
+  stylusEngineVersion: bigint;
+}
+
+export async function fetchStylusAnalytics(
+  network: NetworkKey,
+  marketAddress: Address,
+  refVolBps: bigint,
+  riskFreeRateBps = 450n
+): Promise<OnChainStylusAnalytics | null> {
+  const dep = DEPLOYMENTS[network];
+  if (!dep.analyticsLens) return null;
+  const client = makePublicClient(network);
+  const res = await client.readContract({
+    address: dep.analyticsLens,
+    abi: analyticsLensAbi,
+    functionName: "analyzeMarket",
+    args: [marketAddress, refVolBps, riskFreeRateBps],
+  });
+  return {
+    fpmmProbE6: res.fpmmProbE6,
+    stylusFairProbE6: res.stylusFairProbE6,
+    edgeBps: res.edgeBps,
+    deltaE6: res.deltaE6,
+    gammaE6: res.gammaE6,
+    vegaE6: res.vegaE6,
+    impliedVolBps: res.impliedVolBps,
+    ivSolvable: res.ivSolvable,
+    currentFeeBps: Number(res.currentFeeBps),
+    suggestedFeeBps: Number(res.suggestedFeeBps),
+    stylusEngineVersion: res.stylusEngineVersion,
+  };
 }

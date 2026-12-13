@@ -88,3 +88,16 @@ export const aggregatorV3Abi = parseAbi([
 export const stockTokenAbi = parseAbi([
   "function uiMultiplier() view returns (uint256)",
 ]);
+
+export const stylusPricerAbi = parseAbi([
+  "function engineVersion() view returns (uint256)",
+  "function fairProbability(uint256 spotE8, uint256 strikeE8, uint256 timeToExpirySec, uint256 volBps, int256 rateBps, bool isGreaterOrEqual) view returns (uint256 probE6)",
+  "function binaryGreeks(uint256 spotE8, uint256 strikeE8, uint256 timeToExpirySec, uint256 volBps, int256 rateBps, bool isGreaterOrEqual) view returns (uint256 probE6, int256 deltaE6, int256 gammaE6, int256 vegaE6, uint16 suggestedFeeBps)",
+  "function impliedVolatility(uint256 marketProbE6, uint256 spotE8, uint256 strikeE8, uint256 timeToExpirySec, int256 rateBps, bool isGreaterOrEqual) view returns (uint256 volBps, bool solvable)",
+]);
+
+export const analyticsLensAbi = parseAbi([
+  "function stylusPricer() view returns (address)",
+  "function analyzeMarket(address market, uint256 refVolBps, int256 riskFreeRateBps) view returns ((address market, uint256 rawFeedPriceE8, uint256 uiMultiplierE18, uint256 normalizedSpotE8, uint256 strikePriceE8, uint256 timeToExpirySec, uint256 fpmmProbE6, uint256 stylusFairProbE6, int256 edgeBps, int256 deltaE6, int256 gammaE6, int256 vegaE6, uint256 impliedVolBps, bool ivSolvable, uint16 currentFeeBps, uint16 suggestedFeeBps, uint256 stylusEngineVersion))",
+  "function analyzeBatch(address[] markets, uint256 refVolBps, int256 riskFreeRateBps) view returns ((address market, uint256 rawFeedPriceE8, uint256 uiMultiplierE18, uint256 normalizedSpotE8, uint256 strikePriceE8, uint256 timeToExpirySec, uint256 fpmmProbE6, uint256 stylusFairProbE6, int256 edgeBps, int256 deltaE6, int256 gammaE6, int256 vegaE6, uint256 impliedVolBps, bool ivSolvable, uint16 currentFeeBps, uint16 suggestedFeeBps, uint256 stylusEngineVersion)[])",
+]);
