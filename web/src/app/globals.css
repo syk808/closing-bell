@@ -652,6 +652,125 @@ body {
   color: var(--ink);
 }
 
+/* On-chain Odds Chart & Trade Tape */
+.chart-shell {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.chart-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-right: 10px;
+}
+
+.chart-detail {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--yes);
+}
+
+.chart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.tape-wrap {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.tape-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  margin-bottom: 8px;
+}
+
+.tape-list {
+  display: grid;
+  gap: 6px;
+}
+
+.tape-row {
+  display: grid;
+  grid-template-columns: 74px minmax(88px, 1fr) 82px 92px auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+@media (max-width: 640px) {
+  .tape-row {
+    grid-template-columns: 70px 1fr auto;
+  }
+  .tape-prob,
+  .tape-actor {
+    display: none;
+  }
+}
+
+.tape-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.tape-yes {
+  background: var(--yes-soft);
+  color: var(--yes);
+}
+
+.tape-no {
+  background: var(--no-soft);
+  color: var(--no);
+}
+
+.tape-neutral {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tape-amount {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tape-prob,
+.tape-actor {
+  color: var(--ink-secondary);
+}
+
+.tape-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tape-link:hover {
+    text-decoration: underline;
+  }
+}
+
 /* Toast */
 .toast {
   position: fixed;

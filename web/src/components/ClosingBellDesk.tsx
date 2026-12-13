@@ -31,14 +31,17 @@ import {
 import {
   ANVIL_DEMO_TRADER_KEY,
   ensureAllowance,
+  fetchMarketActivity,
   fetchProtocolSnapshot,
   makeAnvilDemoWallet,
   makeBrowserWallet,
   makePublicClient,
   simulateAnvilClosingBell,
+  type MarketActivityData,
   type MarketSnapshot,
   type ProtocolSnapshot,
 } from "@/lib/protocol";
+import OddsChart from "./OddsChart";
 
 type TicketTab = "trade" | "liquidity" | "settle";
 type TradeAction = "buy" | "sell";
@@ -75,6 +78,7 @@ export default function ClosingBellDesk() {
   const [quoteFee, setQuoteFee] = useState<bigint>(0n);
   const [quoteExcessYes, setQuoteExcessYes] = useState<bigint>(0n);
   const [quoteExcessNo, setQuoteExcessNo] = useState<bigint>(0n);
+  const [activityData, setActivityData] = useState<MarketActivityData>({ points: [], activity: [] });
 
   const [toast, setToast] = useState<ToastState | null>(null);
 
@@ -135,6 +139,27 @@ export default function ClosingBellDesk() {
     const strikeUsd = Number(formatUnits(activeMarket.strikePrice, 8));
     setSimPriceInput((strikeUsd + 5).toFixed(2));
   }, [activeMarket?.address, activeMarket?.strikePrice]);
+
+  // Fetch real on-chain probability trajectory & recent trade tape for active market
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeMarket) {
+      setActivityData({ points: [], activity: [] });
+      return;
+    }
+    const run = async () => {
+      try {
+        const res = await fetchMarketActivity(network, activeMarket);
+        if (!cancelled) setActivityData(res);
+      } catch {
+        if (!cancelled) setActivityData({ points: [], activity: [] });
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMarket, network]);
 
   // Fetch live on-chain quote whenever input, side, or selected market changes
   useEffect(() => {
@@ -705,7 +730,14 @@ export default function ClosingBellDesk() {
                     <div className="fact-label">Adjusted spot</div>
                     <div className="fact-value">{formatPrice8(activeMarket.adjustedSpotPrice8)}</div>
                     <div className="fact-note">
-                      Feed {formatPrice8(activeMarket.feedPrice8)} / {formatMultiplier(activeMarket.uiMultiplier)}
+                      {(() => {
+                        const spot = Number(formatUnits(activeMarket.adjustedSpotPrice8, 8));
+                        const strike = Number(formatUnits(activeMarket.strikePrice, 8));
+                        const diff = spot - strike;
+                        const pct = strike > 0 ? (diff / strike) * 100 : 0;
+                        const sign = diff >= 0 ? "+" : "";
+                        return `Feed ${formatPrice8(activeMarket.feedPrice8)} / ${formatMultiplier(activeMarket.uiMultiplier)} (${sign}${pct.toFixed(1)}% vs strike)`;
+                      })()}
                     </div>
                   </div>
 
@@ -725,6 +757,16 @@ export default function ClosingBellDesk() {
                     </div>
                   </div>
                 </div>
+
+                <OddsChart
+                  points={activityData.points}
+                  activity={activityData.activity}
+                  explorerBaseUrl={
+                    "blockExplorers" in SUPPORTED_NETWORKS[network]
+                      ? SUPPORTED_NETWORKS[network].blockExplorers?.default?.url
+                      : undefined
+                  }
+                />
               </div>
 
               <div className="panel">

@@ -12,6 +12,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import {
   aggregatorV3Abi,
   erc20Abi,
+  marketEvents,
   marketFactoryAbi,
   predictionMarketAbi,
   resolverAbi,
@@ -87,11 +88,38 @@ export function makeAnvilDemoWallet(role: "trader" | "oracle" = "trader"): Walle
   });
 }
 
+export interface OddsPoint {
+  blockNumber: bigint;
+  yesPct: number;
+  label: string;
+  detail: string;
+}
+
+export interface TradeActivityItem {
+  txHash: Hex;
+  logIndex: number;
+  blockNumber: bigint;
+  action: string;
+  tone: "yes" | "no" | "neutral";
+  actor: Address;
+  usdgAmount: bigint;
+  yesPctAfter: number;
+}
+
+export interface MarketActivityData {
+  points: OddsPoint[];
+  activity: TradeActivityItem[];
+}
+
 export async function makeBrowserWallet(network: NetworkKey): Promise<{
   walletClient: WalletClient;
   address: Address;
 }> {
-  const eth = (window as unknown as { ethereum?: Parameters<typeof custom>[0] & { request: (args: { method: string; params?: unknown[] }) => Promise<unknown> } }).ethereum;
+  const eth = (window as unknown as {
+    ethereum?: Parameters<typeof custom>[0] & {
+      request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
+    };
+  }).ethereum;
   if (!eth) {
     throw new Error("No browser wallet detected. Install MetaMask or Rabby, or switch to Local Anvil demo mode.");
   }
@@ -100,6 +128,31 @@ export async function makeBrowserWallet(network: NetworkKey): Promise<{
     throw new Error("Wallet connection returned no account.");
   }
   const chain = SUPPORTED_NETWORKS[network];
+  const targetChainHex = `0x${chain.id.toString(16)}`;
+  try {
+    await eth.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: targetChainHex }],
+    });
+  } catch (switchErr: unknown) {
+    const code = (switchErr as { code?: number })?.code;
+    if (code === 4902) {
+      await eth.request({
+        method: "wallet_addEthereumChain",
+        params: [
+          {
+            chainId: targetChainHex,
+            chainName: chain.name,
+            nativeCurrency: chain.nativeCurrency,
+            rpcUrls: [...chain.rpcUrls.default.http],
+            blockExplorerUrls: chain.blockExplorers?.default?.url
+              ? [chain.blockExplorers.default.url]
+              : undefined,
+          },
+        ],
+      });
+    }
+  }
   const walletClient = createWalletClient({
     account: accounts[0],
     chain,
@@ -273,6 +326,150 @@ export async function fetchProtocolSnapshot(
     usdgBalance,
     markets,
   };
+}
+
+export async function fetchMarketActivity(
+  network: NetworkKey,
+  market: MarketSnapshot
+): Promise<MarketActivityData> {
+  const client = makePublicClient(network);
+  const dep = DEPLOYMENTS[network];
+  const latestBlock = await client.getBlockNumber();
+  const minLookback = latestBlock > 100_000n ? latestBlock - 100_000n : 0n;
+  const fromBlock = dep.deployedBlock > 0n ? dep.deployedBlock : minLookback;
+
+  const logs = await client.getLogs({
+    address: market.address,
+    events: [...marketEvents],
+    fromBlock,
+    toBlock: latestBlock,
+  });
+
+  // Sort strictly by (blockNumber, logIndex)
+  logs.sort((a, b) => {
+    if (a.blockNumber !== b.blockNumber) return a.blockNumber < b.blockNumber ? -1 : 1;
+    return Number(a.logIndex) - Number(b.logIndex);
+  });
+
+  // Replay exact FPMM reserve trajectory from real on-chain events
+  let rYes = 0n;
+  let rNo = 0n;
+  const points: OddsPoint[] = [];
+  const activity: TradeActivityItem[] = [];
+
+  const calcPct = (ry: bigint, rn: bigint): number => {
+    const sum = ry + rn;
+    if (sum === 0n) return 50;
+    return Number((rn * 10000n) / sum) / 100;
+  };
+
+  for (const log of logs) {
+    const ev = log.eventName;
+    if (ev === "LiquidityAdded") {
+      const { provider, usdgIn, excessYesReturned, excessNoReturned } = log.args as {
+        provider: Address;
+        usdgIn: bigint;
+        excessYesReturned: bigint;
+        excessNoReturned: bigint;
+      };
+      rYes += usdgIn - excessYesReturned;
+      rNo += usdgIn - excessNoReturned;
+      const pct = calcPct(rYes, rNo);
+      points.push({
+        blockNumber: log.blockNumber,
+        yesPct: pct,
+        label: points.length === 0 ? "Seed" : "LP +",
+        detail: `${points.length === 0 ? "Pool seeded" : "LP added"} (${(Number(usdgIn) / 1e6).toFixed(0)} USDG)`,
+      });
+      activity.push({
+        txHash: log.transactionHash,
+        logIndex: Number(log.logIndex),
+        blockNumber: log.blockNumber,
+        action: points.length === 1 ? "Seed LP" : "Add LP",
+        tone: "neutral",
+        actor: provider,
+        usdgAmount: usdgIn,
+        yesPctAfter: pct,
+      });
+    } else if (ev === "SharesBought") {
+      const { buyer, buyYes, usdgIn, fee, sharesOut } = log.args as {
+        buyer: Address;
+        buyYes: boolean;
+        usdgIn: bigint;
+        fee: bigint;
+        sharesOut: bigint;
+      };
+      const netIn = usdgIn - fee;
+      if (buyYes) {
+        rYes = rYes + netIn - sharesOut;
+        rNo = rNo + netIn;
+      } else {
+        rNo = rNo + netIn - sharesOut;
+        rYes = rYes + netIn;
+      }
+      const pct = calcPct(rYes, rNo);
+      points.push({
+        blockNumber: log.blockNumber,
+        yesPct: pct,
+        label: buyYes ? "Buy Yes" : "Buy No",
+        detail: `${buyYes ? "Buy Yes" : "Buy No"} ${(Number(usdgIn) / 1e6).toFixed(0)} USDG`,
+      });
+      activity.push({
+        txHash: log.transactionHash,
+        logIndex: Number(log.logIndex),
+        blockNumber: log.blockNumber,
+        action: buyYes ? "Buy Yes" : "Buy No",
+        tone: buyYes ? "yes" : "no",
+        actor: buyer,
+        usdgAmount: usdgIn,
+        yesPctAfter: pct,
+      });
+    } else if (ev === "SharesSold") {
+      const { seller, sellYes, sharesIn, fee, usdgOut } = log.args as {
+        seller: Address;
+        sellYes: boolean;
+        sharesIn: bigint;
+        fee: bigint;
+        usdgOut: bigint;
+      };
+      const grossOut = usdgOut + fee;
+      if (sellYes) {
+        rYes = rYes + sharesIn - grossOut;
+        rNo = rNo - grossOut;
+      } else {
+        rNo = rNo + sharesIn - grossOut;
+        rYes = rYes - grossOut;
+      }
+      const pct = calcPct(rYes, rNo);
+      points.push({
+        blockNumber: log.blockNumber,
+        yesPct: pct,
+        label: sellYes ? "Sell Yes" : "Sell No",
+        detail: `${sellYes ? "Sell Yes" : "Sell No"} ${(Number(usdgOut) / 1e6).toFixed(0)} USDG`,
+      });
+      activity.push({
+        txHash: log.transactionHash,
+        logIndex: Number(log.logIndex),
+        blockNumber: log.blockNumber,
+        action: sellYes ? "Sell Yes" : "Sell No",
+        tone: sellYes ? "no" : "yes",
+        actor: seller,
+        usdgAmount: usdgOut,
+        yesPctAfter: pct,
+      });
+    } else if (ev === "MarketResolved") {
+      const { finalOutcome } = log.args as { finalOutcome: number };
+      const finalPct = finalOutcome === 1 ? 100 : finalOutcome === 2 ? 0 : 50;
+      points.push({
+        blockNumber: log.blockNumber,
+        yesPct: finalPct,
+        label: "Settled",
+        detail: finalOutcome === 1 ? "Settled Yes ($1.00)" : finalOutcome === 2 ? "Settled No ($0.00)" : "Settled Invalid ($0.50)",
+      });
+    }
+  }
+
+  return { points, activity: activity.reverse() };
 }
 
 export async function ensureAllowance(

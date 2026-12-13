@@ -1,5 +1,6 @@
 ﻿{
     "chainId":  46630,
+    "deployedBlock": 164494250,
     "usdg":  "0xf60c1725c854cb5C7a113BB63801631a715e42bA",
     "resolver":  "0x138d1efF19dD36496c00531291b1D111449ADA3d",
     "factory":  "0x84655dbd62532dB1cd6907eBa88Eec802863c970",

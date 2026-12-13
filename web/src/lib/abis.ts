@@ -1,4 +1,22 @@
-import { parseAbi } from "viem";
+import { parseAbi, parseAbiItem } from "viem";
+
+export const marketEvents = [
+  parseAbiItem(
+    "event LiquidityAdded(address indexed provider, uint256 usdgIn, uint256 lpMinted, uint256 excessYesReturned, uint256 excessNoReturned)"
+  ),
+  parseAbiItem(
+    "event LiquidityRemoved(address indexed provider, uint256 lpBurned, uint256 usdgOut, uint256 yesReturned, uint256 noReturned, uint256 feesPaid)"
+  ),
+  parseAbiItem(
+    "event SharesBought(address indexed buyer, bool indexed buyYes, uint256 usdgIn, uint256 fee, uint256 sharesOut)"
+  ),
+  parseAbiItem(
+    "event SharesSold(address indexed seller, bool indexed sellYes, uint256 sharesIn, uint256 fee, uint256 usdgOut)"
+  ),
+  parseAbiItem(
+    "event MarketResolved(uint8 indexed finalOutcome, uint256 settlementPrice, uint80 roundId)"
+  ),
+] as const;
 
 export const erc20Abi = parseAbi([
   "function name() view returns (string)",
@@ -47,6 +65,11 @@ export const predictionMarketAbi = parseAbi([
   "function mintCompleteSet(uint256 amount)",
   "function mergeCompleteSet(uint256 amount)",
   "function redeem() returns (uint256 payout)",
+  "event LiquidityAdded(address indexed provider, uint256 usdgIn, uint256 lpMinted, uint256 excessYesReturned, uint256 excessNoReturned)",
+  "event LiquidityRemoved(address indexed provider, uint256 lpBurned, uint256 usdgOut, uint256 yesReturned, uint256 noReturned, uint256 feesPaid)",
+  "event SharesBought(address indexed buyer, bool indexed buyYes, uint256 usdgIn, uint256 fee, uint256 sharesOut)",
+  "event SharesSold(address indexed seller, bool indexed sellYes, uint256 sharesIn, uint256 fee, uint256 usdgOut)",
+  "event MarketResolved(uint8 indexed finalOutcome, uint256 settlementPrice, uint80 roundId)",
 ]);
 
 export const resolverAbi = parseAbi([

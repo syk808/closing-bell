@@ -5,6 +5,7 @@ import testnetManifest from "./deployments.testnet.json";
 
 export interface DeploymentConfig {
   chainId: number;
+  deployedBlock: bigint;
   usdg: Address;
   resolver: Address;
   factory: Address;
@@ -16,6 +17,7 @@ const ZERO = "0x0000000000000000000000000000000000000000" as Address;
 export const DEPLOYMENTS: Record<NetworkKey, DeploymentConfig> = {
   anvil: {
     chainId: localManifest.chainId,
+    deployedBlock: 0n,
     usdg: localManifest.usdg as Address,
     resolver: localManifest.resolver as Address,
     factory: localManifest.factory as Address,
@@ -23,6 +25,7 @@ export const DEPLOYMENTS: Record<NetworkKey, DeploymentConfig> = {
   },
   robinhoodTestnet: {
     chainId: testnetManifest.chainId,
+    deployedBlock: BigInt(testnetManifest.deployedBlock ?? 0),
     usdg: (process.env.NEXT_PUBLIC_RH_TESTNET_USDG as Address) || (testnetManifest.usdg as Address),
     resolver:
       (process.env.NEXT_PUBLIC_RH_TESTNET_RESOLVER as Address) ||
@@ -34,6 +37,7 @@ export const DEPLOYMENTS: Record<NetworkKey, DeploymentConfig> = {
   },
   robinhoodMainnet: {
     chainId: 4663,
+    deployedBlock: 0n,
     usdg: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
     resolver: (process.env.NEXT_PUBLIC_RH_MAINNET_RESOLVER as Address) || ZERO,
     factory: (process.env.NEXT_PUBLIC_RH_MAINNET_FACTORY as Address) || ZERO,
